@@ -8,12 +8,12 @@ Downloads: [Releases](https://github.com/Lumavo-Studio/gpconnect-desktop/release
 
 | Datei | System |
 |---|---|
-| `GpConnect-Desktop_1.3.0_Windows_x64_Setup.exe` | Windows 64 Bit, Installation |
-| `GpConnect-Desktop_1.3.0_Windows_x86_Setup.exe` | Windows 32 Bit, Installation |
-| `GpConnect-Desktop_1.3.0_Windows_x64_Portable.zip` | Windows 64 Bit, ohne Installation |
-| `GpConnect-Desktop_1.3.0_Windows_x86_Portable.zip` | Windows 32 Bit, ohne Installation |
-| `GpConnect-Desktop_1.3.0_macOS_arm64.dmg` | Mac mit Apple-Chip (M1–M4) |
-| `GpConnect-Desktop_1.3.0_macOS_x64.dmg` | Mac mit Intel-Prozessor |
+| `GpConnect-Desktop_1.4.0_Windows_x64_Setup.exe` | Windows 64 Bit, Installation |
+| `GpConnect-Desktop_1.4.0_Windows_x86_Setup.exe` | Windows 32 Bit, Installation |
+| `GpConnect-Desktop_1.4.0_Windows_x64_Portable.zip` | Windows 64 Bit, ohne Installation |
+| `GpConnect-Desktop_1.4.0_Windows_x86_Portable.zip` | Windows 32 Bit, ohne Installation |
+| `GpConnect-Desktop_1.4.0_macOS_arm64.dmg` | Mac mit Apple-Chip (M1–M4) |
+| `GpConnect-Desktop_1.4.0_macOS_x64.dmg` | Mac mit Intel-Prozessor |
 
 Welche Windows-Version? Einstellungen → System → Info → „Systemtyp“. Im Zweifel 64 Bit.
 

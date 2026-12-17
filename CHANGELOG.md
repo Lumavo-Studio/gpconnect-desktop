@@ -1,5 +1,25 @@
 # Änderungsprotokoll – GpConnect Desktop
 
+## 1.4.0 – 17.12.2026
+
+### Neu
+- **Dienstpläne**: Monat auswählen, Dienstplan erstellen (optional mit Vorlage aus dem Vormonat),
+  per Klick oder Tastatur bearbeiten (F, S, N, T, B, FB, U, K, X), Notizen je Dienst, Stunden je
+  Person, Besetzung je Tag, Wochenenden und Feiertage (inkl. Niedersachsen) markiert.
+  Entwurf/Veröffentlichen, Druck im A4-Querformat. Erstellen und Bearbeiten nur durch die
+  Administration; Betreuerinnen und Betreuer sehen veröffentlichte Pläne und können drucken.
+  „Mein Dienst“ auf der Übersicht.
+- **Bewohner-Zugang für getrennte Netzwerke**: eigener, verschlüsselter Zugang (TCP 47822) auf dem
+  Teamserver nur für Bewohnerkonten – Bewohner-Geräte im Bewohner-WLAN sehen ihre Termine,
+  Nachrichten usw., ohne Zugriff auf das Mitarbeiternetz. Verbindungscode erneuerbar.
+- **Verbinden per Code** für Geräte, die das Team nicht automatisch finden (anderes Subnetz, VPN).
+- **Benutzerwechsel im Sperrbildschirm**: Unten links stehen alle Benutzer, die sich an diesem
+  Gerät angemeldet haben – anklicken, Passwort eingeben, fertig.
+- **Übergabebuch**: Datumsfeld beim Eintragen und Bearbeiten.
+- Betreuerinnen und Betreuer dürfen Termine erstellen, bearbeiten und löschen sowie die Notizen
+  der Bewohnerakte hinzufügen und bearbeiten.
+- Drucken über den systemeigenen Druckdialog (Windows und macOS).
+
 ## 1.3.0 – 17.12.2026
 
 ### Neu
@@ -30,6 +50,14 @@
   Eigenschaften (keine animierten Weichzeichner/Schatten, Fortschritt per `transform`),
   der Netzwerk-Hintergrund zeichnet gebündelt und pausiert im Hintergrund.
 
+### Technik
+- Neue Module `backend/network/team.js` (Rollenwahl, Wiederverbindung, Teamwechsel) und
+  `fresh.js`; UDP-Ankündigung `GPC_DISCOVER_2` mit Team-ID, Alter und Zertifikats-Fingerabdruck.
+- Vertrauen beim ersten Kontakt (TOFU): Das Zertifikat des Teamservers wird beim Beitritt
+  gespeichert und danach geprüft.
+- Endpunkte `/api/network/status|rescan|config|name`; `connect/disconnect/host/regenerate` entfallen.
+- Argon2id-Fallback über `@noble/hashes` für Windows x86 (Node 22, ohne `crypto.argon2`).
+- Tauri: Infobereichssymbol, Autostart-Plugin, `NSLocalNetworkUsageDescription` für macOS.
 
 ## 1.2.0 – 16.12.2026
 
@@ -57,6 +85,10 @@
 - Tastenkürzel werden überall als **„Ctrl“** angezeigt (statt „Strg“). Ctrl+1…9 für alle Bereiche.
 - Texte und Anmeldebildschirm auf den Einsatz in Wohngruppen ausgerichtet.
 
+### Technik
+- Neue Endpunkte `/api/events`, `/api/presence`, `/api/network/*`, `/api/residents`,
+  `/api/handover`; Datenbank-Migration 3. 39 API-Tests + 12 Netzwerktests.
+- Backend-Build für Windows, Linux und macOS (`--target`), GitHub-Actions-Workflow für macOS.
 
 ## 1.1.0 – 16.12.2026
 
@@ -89,3 +121,6 @@
   hochzählende Kennzahlen, Konfetti bei erledigten Aufgaben, kreisförmiger Designwechsel.
 - Dashboard: Kennzahl „Offene Notizen“ und Widget „Angeheftete Notizen“.
 
+### Technik
+- Datenbank-Migration 2 (Tabelle `notes`), neue Endpunkte `/api/notes`, `/api/search`,
+  `/api/notifications`, `/api/auth/verify`. 39 API-Tests.

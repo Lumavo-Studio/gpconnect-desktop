@@ -1,7 +1,7 @@
 # GpConnect Desktop
 
-Professionelle Arbeitsplattform für **Wohngruppen**: Berichte, Übergabebuch, Bewohnerakten,
-Termine, Nachrichten, Mitteilungen und Aufgaben – **live für das ganze Team im WLAN/LAN**.
+Professionelle Arbeitsplattform für **Wohngruppen**: Dienstpläne, Berichte, Übergabebuch,
+Bewohnerakten, Termine, Nachrichten, Mitteilungen und Aufgaben – **live für das ganze Team im WLAN/LAN**.
 
 Entwickelt von **Lumavo Studios** · Support: support.lumavostudio@proton.me
 
@@ -30,17 +30,32 @@ Es muss nichts zusätzlich installiert und kein Befehl eingegeben werden. Ausfü
 Beim Schließen des Fensters läuft GpConnect Desktop im Hintergrund weiter (Infobereich bzw.
 Menüleiste), damit das Team immer erreichbar ist. Details: [Teambetrieb](docs/NETZWERK.md).
 
+### Getrennte Netzwerke (Bewohner-WLAN)
+
+In vielen Einrichtungen nutzen Mitarbeitende und Bewohner getrennte Netzwerke. Damit Bewohner
+trotzdem ihre Termine, Nachrichten und Mitteilungen sehen, bietet der Teamserver einen eigenen
+**Bewohner-Zugang** (Einstellungen → Netzwerk → „Getrennte Netzwerke“):
+
+1. Bewohner-Zugang einschalten – es wird ein Verbindungscode (`GPC-…`) angezeigt.
+2. Die IT gibt **nur TCP 47822** vom Bewohnernetz zum Teamserver frei. Port 47820 bleibt gesperrt.
+3. Auf dem Bewohner-Gerät: Anmeldeseite → Team-Anzeige → **„Mit Code verbinden“** → Code eingeben.
+
+Über diesen Zugang können sich ausschließlich Bewohnerkonten anmelden; Verwaltungsfunktionen sind
+gesperrt. Details: [Teambetrieb](docs/NETZWERK.md#getrennte-netzwerke-bewohner-wlan).
+
 ![Übergabebuch](screenshots/uebergabebuch.png)
 
 ## Funktionen
 
-- **Übergabebuch** für Früh-, Spät- und Nachtdienst mit „Wichtig“-Markierung und Lesebestätigung
+- **Dienstpläne** pro Monat: erstellen, bearbeiten, veröffentlichen und drucken (A4 quer) –
+  durch die Administration; Betreuer sehen veröffentlichte Pläne und „Mein Dienst“
+- **Übergabebuch** für Früh-, Spät- und Nachtdienst mit „Wichtig“-Markierung und Lesebestätigung und Datumsfeld
 - **Bewohnerakten** mit wichtigen Hinweisen (Allergien, Medikation, Auflagen) und Verlauf
 - **Berichte** mit Vorlagen, Versionsverlauf und Archiv
 - **Termine**, **Nachrichten**, **Mitteilungen** der Leitung und **Aufgaben**
 - **Live-Synchronisierung** und „Wer ist online“
 - Rollen Administrator / Betreuer / Bewohner, keine öffentliche Registrierung
-- Automatische Abmeldung, Bildschirmsperre (Ctrl+L), Schutz vor Brute-Force-Angriffen
+- Automatische Abmeldung, Bildschirmsperre (Ctrl+L) mit Benutzerwechsel wie bei Windows, Schutz vor Brute-Force-Angriffen
 - Tägliche Datensicherung, Aktivitätsprotokoll
 - Befehlspalette (Ctrl+K), Tastenkürzel, helles/dunkles Design, Deutsch und Englisch
 

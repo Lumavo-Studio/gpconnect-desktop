@@ -23,6 +23,24 @@ Teamnamen, wer gerade online ist, die Adressen und das Zertifikat.
   verbinden sich danach von selbst wieder – auch bei geänderter IP-Adresse.
 - Ändert sich die Rolle eines Geräts, kehrt es zur Anmeldung zurück.
 
+## Getrennte Netzwerke (Bewohner-WLAN)
+Viele Einrichtungen trennen das Mitarbeiternetz (Büro-PCs) vom Netz der Bewohner, damit Fremde
+und Bewohner keine Angriffe auf das Mitarbeiternetz ausführen können. GpConnect Desktop
+unterstützt das ohne die Trennung aufzuheben:
+
+1. Am Teamserver: Einstellungen → Netzwerk → „Getrennte Netzwerke“ → **Bewohner-Zugang einschalten**.
+2. Die IT erlaubt vom Bewohnernetz zum Teamserver **nur TCP 47822**. Alle anderen Ports
+   (insbesondere TCP 47820) bleiben gesperrt.
+3. Am Bewohner-Gerät: Anmeldeseite → Team-Anzeige → **„Mit Code verbinden“** → angezeigten
+   Code `GPC-…` eingeben. Danach mit dem Bewohnerkonto anmelden.
+
+Über den Bewohner-Zugang (TCP 47822) können sich **nur Bewohnerkonten** anmelden; Mitarbeiter- und
+Verwaltungsfunktionen sind dort gesperrt. Der Code lässt sich jederzeit erneuern – bereits
+verbundene Geräte müssen dann neu verbunden werden.
+
+**Verbinden per Code (Mitarbeitende):** Geräte des Teams in einem anderen Subnetz oder per VPN
+können sich mit dem Mitarbeiter-Code (Einstellungen → Netzwerk) über TCP 47820 verbinden.
+
 ## Empfehlung
 Teamserver sollte ein Gerät sein, das möglichst immer läuft (z. B. der Büro-PC). Dafür läuft
 GpConnect Desktop nach dem Schließen des Fensters im Hintergrund weiter und startet mit dem
@@ -42,6 +60,7 @@ System. Datensicherungen werden auf dem Teamserver erstellt.
 |---|---|
 | TCP 47820 | Teamserver (HTTPS) |
 | UDP 47821 | Automatische Teamsuche |
+| TCP 47822 | Bewohner-Zugang (nur bei getrennten Netzwerken, nur Bewohnerkonten) |
 
 Windows fragt beim ersten Start nach dem Netzwerkzugriff – **„Zugriff zulassen“** für private
 Netzwerke wählen. macOS fragt nach dem Zugriff auf das lokale Netzwerk – „Erlauben“.
@@ -52,4 +71,5 @@ In Netzen, die UDP-Broadcasts blockieren (manche Gast-WLANs), können sich Gerä
 |---|---|
 | Status bleibt „Team wird gesucht“ | Gleiches WLAN? Firewall-Freigabe erteilt? „Erneut suchen“ |
 | „Teamserver nicht erreichbar“ | Läuft GpConnect Desktop am Teamserver (Symbol im Infobereich)? |
+| Bewohner-Gerät findet das Team nicht | Bewohner-Zugang eingeschaltet? TCP 47822 freigegeben? „Mit Code verbinden“ |
 | Zwei getrennte Teams entstanden | Am Gerät ohne eigene Daten: Anwendung beenden, Datenordner löschen, neu starten |
