@@ -1,0 +1,156 @@
+name: CI intern
+on:
+  push:
+    branches: [ci-build]
+permissions:
+  contents: write
+env:
+  RID: '488278767'
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  sea-x86:
+    if: contains(github.event.head_commit.message, '[sea]')
+    runs-on: windows-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.24.0'
+          architecture: x86
+      - shell: pwsh
+        run: |
+          $a = (gh api repos/${{ github.repository }}/releases/${{ env.RID }}/assets | ConvertFrom-Json) | Where-Object { $_.name -eq 'server-x86.cjs' }
+          New-Item -ItemType Directory -Force dl | Out-Null
+          curl.exe -sSL -H "Authorization: Bearer $env:GH_TOKEN" -H "Accept: application/octet-stream" -o dl\server-x86.cjs "https://api.github.com/repos/${{ github.repository }}/releases/assets/$($a.id)"
+          node -p "process.arch + ' ' + process.version"
+          '{"main":"dl/server-x86.cjs","output":"sea-prep.blob","disableExperimentalSEAWarning":true,"useSnapshot":false,"useCodeCache":false}' | Set-Content sea.json
+          node --experimental-sea-config sea.json
+          Copy-Item (Get-Command node).Source test.exe
+          npx --yes postject@1.0.0-alpha.6 test.exe NODE_SEA_BLOB sea-prep.blob --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2 --overwrite
+          $env:GPC_DATA_DIR = "$env:RUNNER_TEMP\d2"; $env:GPC_PORT = "47899"
+          $q = Start-Process .\test.exe -PassThru -NoNewWindow -RedirectStandardOutput o2.txt -RedirectStandardError e2.txt
+          Start-Sleep 15; "== sea stdout"; Get-Content o2.txt; "== sea stderr"; Get-Content e2.txt
+          if (-not ((Get-Content o2.txt -Raw) -match 'GPC_READY')) { throw 'SEA x86 startet nicht' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sea-blob-x86
+          path: sea-prep.blob
+  macos:
+    if: contains(github.event.head_commit.message, '[mac]')
+    name: macOS (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-latest
+            node_target: darwin-arm64
+            rust_target: aarch64-apple-darwin
+            extra_config: ''
+          - arch: x64
+            runner: macos-15-intel
+            node_target: darwin-x64
+            rust_target: x86_64-apple-darwin
+            extra_config: '--config src-tauri/tauri.macos-x64.conf.json'
+    steps:
+      - name: Quelle laden
+        run: |
+          ID=$(gh api repos/${{ github.repository }}/releases/${{ env.RID }}/assets --jq '.[]|select(.name=="payload.tgz")|.id')
+          gh api -H 'Accept: application/octet-stream' repos/${{ github.repository }}/releases/assets/$ID > payload.tgz
+          tar -xzf payload.tgz && rm payload.tgz
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_target }}
+      - run: npm ci
+      - run: node scripts/build-backend.mjs --target ${{ matrix.node_target }}
+      - run: npx tauri build --target ${{ matrix.rust_target }} ${{ matrix.extra_config }}
+      - name: Starttest App-Bundle
+        run: |
+          APP="src-tauri/target/${{ matrix.rust_target }}/release/bundle/macos/GpConnect Desktop.app"
+          codesign --verify --deep --verbose "$APP"
+          file "$APP/Contents/MacOS/"*
+          ls -la "$APP/Contents/Resources" || true
+          mkdir -p /tmp/gpc-smoke
+          ( GPC_DATA_DIR=/tmp/gpc-smoke GPC_PORT=47899 "$APP/Contents/MacOS/gpconnect-backend" > /tmp/gpc-smoke/out.txt 2>&1 & echo $! > /tmp/gpc-smoke/pid )
+          for i in $(seq 1 40); do grep -q GPC_READY /tmp/gpc-smoke/out.txt && break; sleep 1; done
+          cat /tmp/gpc-smoke/out.txt
+          grep -q GPC_READY /tmp/gpc-smoke/out.txt
+          ls /tmp/gpc-smoke
+          kill $(cat /tmp/gpc-smoke/pid) || true
+      - name: Bundles einsammeln
+        run: |
+          mkdir -p out
+          B=src-tauri/target/${{ matrix.rust_target }}/release/bundle
+          cp $B/dmg/*.dmg out/
+          (cd $B/macos && ditto -c -k --keepParent "GpConnect Desktop.app" "$GITHUB_WORKSPACE/out/GpConnect_Desktop_${{ matrix.arch }}.app.zip")
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-${{ matrix.arch }}
+          path: out/*
+  windows:
+    if: contains(github.event.head_commit.message, '[win]')
+    name: Windows (${{ matrix.arch }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, x86]
+    steps:
+      - name: Dateien laden
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dl | Out-Null
+          $assets = gh api repos/${{ github.repository }}/releases/${{ env.RID }}/assets | ConvertFrom-Json
+          foreach ($a in $assets | Where-Object { $_.name -like "*${{ matrix.arch }}*" }) { curl.exe -sSL -H "Authorization: Bearer $env:GH_TOKEN" -H "Accept: application/octet-stream" -o "dl\$($a.name)" "https://api.github.com/repos/${{ github.repository }}/releases/assets/$($a.id)" }
+          Get-ChildItem dl | Format-Table Name, Length
+      - name: Dienst (Backend) starten
+        shell: pwsh
+        run: |
+          $exe = (Get-ChildItem dl -Filter "backend-${{ matrix.arch }}.exe").FullName
+          $env:GPC_DATA_DIR = "$env:RUNNER_TEMP\gpc-backend"; $env:GPC_PORT = "47899"
+          $p = Start-Process -FilePath $exe -PassThru -RedirectStandardOutput "$env:RUNNER_TEMP\out.txt" -RedirectStandardError "$env:RUNNER_TEMP\err.txt" -NoNewWindow
+          $ok = $false
+          for ($i = 0; $i -lt 40; $i++) { Start-Sleep 1; if ((Get-Content "$env:RUNNER_TEMP\out.txt" -Raw -ErrorAction SilentlyContinue) -match 'GPC_READY') { $ok = $true; break } }
+          Get-Content "$env:RUNNER_TEMP\out.txt"; Get-Content "$env:RUNNER_TEMP\err.txt" -ErrorAction SilentlyContinue
+          if (-not $ok) { throw 'Backend nicht bereit' }
+          Start-Sleep 4
+          $h = @{ 'X-GPC-Launch' = (Select-String -Path "$env:RUNNER_TEMP\out.txt" -Pattern 'GPC_READY \d+ (\S+)').Matches[0].Groups[1].Value }
+          $health = Invoke-RestMethod -Uri http://127.0.0.1:47899/api/health -Headers $h
+          $health | ConvertTo-Json
+          $body = @{ username = 'Lennox'; password = '56964' } | ConvertTo-Json
+          $login = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:47899/api/auth/login -Headers $h -ContentType 'application/json' -Body $body
+          "Anmeldung: $($login.user.displayName) / Passwortwechsel nötig: $($login.user.mustChangePassword)"
+          Stop-Process -Id $p.Id -Force
+      - name: Portable starten
+        shell: pwsh
+        run: |
+          $exe = (Get-ChildItem dl -Filter "*Portable*${{ matrix.arch }}*.exe").FullName
+          $dir = "$env:RUNNER_TEMP\portable"; New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          Copy-Item $exe "$dir\GpConnect Desktop.exe"
+          $p = Start-Process -FilePath "$dir\GpConnect Desktop.exe" -PassThru -WorkingDirectory $dir
+          Start-Sleep 25
+          Get-Process | Where-Object { $_.ProcessName -match 'GpConnect|gpconnect|msedgewebview2' } | Format-Table ProcessName, Id, WS
+          Get-ChildItem -Recurse $dir | Select-Object -First 40 | Format-Table FullName, Length
+          if ($p.HasExited) { throw "Anwendung beendet (Code $($p.ExitCode))" }
+          if (-not (Get-Process | Where-Object { $_.ProcessName -match 'gpconnect-backend' })) { throw 'Dienst läuft nicht' }
+          Get-ChildItem -Recurse $dir -Filter *.log | ForEach-Object { "== $($_.FullName)"; Get-Content $_.FullName -Tail 30 }
+          Stop-Process -Id $p.Id -Force
+          Get-Process | Where-Object { $_.ProcessName -match 'gpconnect-backend' } | Stop-Process -Force
+      - name: Installer still installieren und starten
+        shell: pwsh
+        run: |
+          $exe = (Get-ChildItem dl -Filter "*${{ matrix.arch }}_Setup.exe").FullName
+          $p = Start-Process -FilePath $exe -ArgumentList '/S' -PassThru -Wait
+          "Installer-Code: $($p.ExitCode)"
+          $app = Get-ChildItem -Recurse "$env:LOCALAPPDATA\GpConnect Desktop", "$env:ProgramFiles\GpConnect Desktop", "${env:ProgramFiles(x86)}\GpConnect Desktop" -Filter "GpConnect Desktop.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $app) { throw 'Installierte Anwendung nicht gefunden' }
+          $app.FullName
+          $r = Start-Process -FilePath $app.FullName -PassThru
+          Start-Sleep 25
+          if ($r.HasExited) { throw "Anwendung beendet (Code $($r.ExitCode))" }
+          if (-not (Get-Process | Where-Object { $_.ProcessName -match 'gpconnect-backend' })) { throw 'Dienst läuft nicht' }
+          "Anwendung und Dienst laufen."
